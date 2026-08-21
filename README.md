@@ -7,6 +7,8 @@
 > AI 一键提炼黑体头条，词条首图 + 🔥 聚焦热链，玻璃拟态资讯页。
 > **当前版本：v2.2.2**
 
+<img width="1783" height="1118" alt="Screenshot_20260821204036" src="https://github.com/user-attachments/assets/7634c574-027b-464f-b33c-4447f78b70d7" />
+
 ---
 
 ##  为什么值得一试？
