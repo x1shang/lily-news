@@ -1,0 +1,12 @@
+{
+  "name": "dsh-koin-lily-news",
+  "description": "百合资讯 · Lily News：输入番名，AI 并行检索动画/漫画/实体书/动态/同人五类资讯并提炼头条",
+  "version": "3.0.0",
+  "entry": {
+    "name": "dsh-koin-lily-news",
+    "inject": []
+  },
+  "client": {
+    "platform": "web"
+  }
+}

@@ -4,8 +4,11 @@
 > *「有哪些优秀的百合同人作品？」—— 邓煜（2026菲尔兹奖得主）*
 >
 >  输入任意番名，AI 并行检索动画 / 漫画 / 实体书 / 动态 / 同人，
-> AI 一键提炼黑体头条，词条首图 + 🔥 聚焦热链，玻璃拟态资讯页。
-> **当前版本：v2.2.2**
+> AI 一键提炼**黑体**头条，词条首图 + 🔥 聚焦热链，玻璃拟态资讯页。同时注册 koin_research 模型工具，会话里的 AI 也能一键调用同款检索管线。
+>
+> **当前版本：v3.0.0**
+>
+> 相较v2.2.2(上一版本)：重构了代码，使得koin_lily_news现在是独立的dsh插件
 
 <img width="1783" height="1118" alt="Screenshot_20260821204036" src="https://github.com/user-attachments/assets/7634c574-027b-464f-b33c-4447f78b70d7" />
 
@@ -38,62 +41,61 @@
 
 ##  技术架构
 
-- **平台**：DSH 动态 Cordis 插件（Host + Client 双半段）
-- **Host 端**（`host.js`）：
-  - `harness.handle` 私有 RPC：`load` / `search` / `progress` / `images`
-  - 并行搜索：`ctx.web.search` + `Promise.all`（每类 4–5 条查询全部并发）
-  - AI 管线：`ctx.llm.stream` 调用当前默认模型（`reasoningEffort: 'low'` + 4096 tokens）生成查询计划与头条，鲁棒 JSON 提取（容忍尾随文本/截断）
-  - 首图提取：`og:image` → `<img>` → markdown 图片，过滤 logo/icon/svg；`web.fetch` 优先，`shell` + `curl.exe`（`danger-full-access` 沙箱策略）兜底
-  - 后台异步提取（全局 4 并发），Client 轮询实时补图
-  - 热度统计：链接在全部查询中的出现次数 → 聚焦选取 + 聚焦重选（必须有图）
-- **Client 端**（`client.js`）：
-  - `conversation.view` 注册「百合资讯」标签页
-  - React（无 JSX）+ `styles.insert` 玻璃拟态样式 + 主题变量（`--dsw-alias-*`）
-  - 缩略图异步加载（`timer.timeout` 20s 超时，成功加载后取消计时器，不误隐藏）
-  - 网速/图片轮询均用 `timer` 服务（动态环境禁用浏览器 timer 全局）
 
-## 📂 文件清单
+- 平台：DeepSeek Harness（DSH）Web —— 正式插件（非动态插件）
+- Host 半段：`koinNews` Remote 服务（`koinNews/load` `search` `progress` `images`）+ `koin_research` 工具
+- Client 半段：`conversation.view`「百合资讯」标签页
+- 依赖能力：`web`（搜索）、`llm` + `agentDefaultModel`（AI 提炼）、`slots`/`timer`/`connection`（页面）。均为 DSH 标准组件，开箱即用；`shell` 缺席时自动降级为仅 `web.fetch` 抓图。
 
-```
-koin-lily-news/
-├── README.md            ← 本文件（超好看的那个）
-├── v2.2.2更新介绍.md     ← 版本更新说明
-├── host.js              ← Host 半段源码（函数体）
-└── client.js            ← Client 半段源码（函数体）
+## 安装
+
+### 方式一：`dsh plugin`（推荐，自动注册 bundle 层）
+
+```bash
+# GitHub 安装（仓库内 package.json 位于仓库根目录）
+dsh plugin --profile web add github:<你的用户名>/dsh-koin-lily-news
+
+# 或 npm 安装（发布到 npm 后）
+dsh plugin --profile web add dsh-koin-lily-news
 ```
 
-## ⚙️ 安装方法
+安装完成后 **重启 DeepSeek Harness**（组合在启动时加载）。
 
-### 🥇 方式一：让对方的 AI 装（推荐）
+### 方式二：手动安装（不依赖 pnpm）
 
-把本目录（或 `host.js` + `client.js`）交给对方，让对方的 DSH 助手执行：
+1. 把本目录复制（或 junction 链接）到 profile 的 node_modules：
+   - Windows：`C:\Users\<你>\.dsh\profiles\web\node_modules\dsh-koin-lily-news`
+   - Linux/macOS：`~/.dsh/profiles/web/node_modules/dsh-koin-lily-news`
+2. 在 `C:\Users\<你>\.dsh\profiles\web\cordis.patch.yml` 追加：
 
-1. 打开 DSH Web GUI，新建会话；
-2. 把 `host.js`、`client.js` 的内容交给 AI，附上指令模板：
+   ```yaml
+   - insert:
+       - id: dsh-koin-lily-news
+         name: 'dsh-koin-lily-news'
+   ```
 
-```
-请用 cordis_define 创建一个动态插件（idPrefix 随意，如 "lily"）：
-- code.host 的内容就是 host.js 的完整内容
-- code.client 的内容就是 client.js 的完整内容
-创建后用 cordis_run 运行它。
-```
+3. 重启 DeepSeek Harness。
 
-3. 首次运行需要授权：在 Run 卡片上点批准（审批策略为 never 时先临时切回 ask）；
-4. 运行成功后，在会话标题栏点击 **「百合资讯」** 标签即可使用。
+> 说明：profile 安装的插件通过 `$DSH_HOME/profiles/node_modules` 的自动愈合链接
+> 解析 `@deepseek-ai/*` 运行时依赖（与官方插件一致），无需自行安装这些包。
 
-> 💡 对方会话需要的基础能力：`web`（搜索）、`llm` + `agentDefaultModel`（AI 提炼）、`shell` + `sandboxPolicy`（curl 抓图兜底）、`slots`（页面）、`timer`。均为标准 DSH 组件，开箱即用。
+## 使用
 
-### ✋ 方式二：手动粘贴
+- 会话标题栏点击 **「百合资讯」** 标签；输入番名回车即搜；「↻ 强制刷新」重新联网。
+- 对话中直接说“查一下 XX 的最新进度”，AI 会调用 `koin_research` 工具。
 
-DSH → 工具区调用 `cordis_define`，把 `host.js` 粘贴到 `code.host`、`client.js` 粘贴到 `code.client`，然后 `cordis_run`。
+## 开发
 
-### 🧱 方式三：转正式插件（进阶，可选）
+- `lib/index.js`（Host，ESM）：`KoinNewsService extends TypertRemoteService`，
+  `@Remote` 端点经 Typert Gateway 的 SRC 标记发现（无需生成 typert manifest；
+  该实现以 `Remote()` 普通调用等价装饰器语义，兼容无装饰器语法的 Node 构建）。
+- `lib/client.js`（Browser）：`window.__ModuleLoader__.load({ id, factory })`
+  单文件 bundle（DSH 浏览器模块内核格式），`require` 解析 `react` 与运行时服务。
+- 改完直接替换 `lib/` 下文件即可生效（重启后），无构建步骤。
 
-动态插件进程内临时，如需随 DSH 部署持久安装，可改造为正式 Cordis 插件包：
-- Host 半段：`harness.handle` → 正式 Service 或 `ctx.on`/`ctx.provide`；
-- Client 半段：`host.call` → 正式 Client RPC/事件，`styles.insert`/`slots.inject` → 正式 API；
-- 打包 npm 包并加入部署的 `cordis.yml` / `cordis.patch.yml`。
-> 动态插件 API（`harness`、`styles`、`host` builtin）与正式插件不同，需对应适配。
+## 许可
+
+GPL-3.0（见 `LICENSE`）。数据来自公开网络搜索，AI 头条仅供参考，请以官方渠道为准。
 
 ## 📌 使用提示
 
@@ -115,4 +117,4 @@ DSH → 工具区调用 `cordis_define`，把 `host.js` 粘贴到 `code.host`、
 > 每一次迭代都有你的反馈参与——感谢陪伴，继续一起为爱发电！⚡
 
 ---
-*百合资讯 v2.2.2 · x1shang · 由 DSH 动态 Cordis 插件技术构建* 
+*百合资讯 v3.0.0 · x1shang · 由 DSH 动态 Cordis 插件技术构建* 
