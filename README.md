@@ -10,6 +10,9 @@
 >
 > 相较v2.2.2(上一版本)：重构了代码，使得koin_lily_news现在是独立的dsh插件
 
+
+<img width="1783" height="1380" alt="Screenshot_20260826172729" src="https://github.com/user-attachments/assets/b207bbbf-8ef8-4488-803a-d249cdabed42" />
+
 <img width="1783" height="1118" alt="Screenshot_20260821204036" src="https://github.com/user-attachments/assets/7634c574-027b-464f-b33c-4447f78b70d7" />
 
 ---
